@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avni - The Sunflower Journey</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Firebase SDKs -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const initialToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        async function authenticate() {
+            try {
+                if (initialToken) await signInWithCustomToken(auth, initialToken);
+                else await signInAnonymously(auth);
+            } catch (e) { console.error("Auth failed", e); }
+        }
+
+        async function saveResponse(choice) {
+            if (!auth.currentUser) await authenticate();
+            try {
+                const colRef = collection(db, 'artifacts', appId, 'public', 'data', 'proposals');
+                await addDoc(colRef, {
+                    target: 'Avni',
+                    answer: choice,
+                    time: serverTimestamp(),
+                    device: navigator.userAgent
+                });
+            } catch (e) { console.error("Cloud save failed", e); }
+        }
+
+        window.saveDecision = saveResponse;
+        window.initAuth = authenticate;
+    </script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Poppins:wght@300;400;600&display=swap');
+
+        :root {
+            --sunflower: #FFD700;
+            --gold: #DAA520;
+            --dark: #080808;
+            --pink: #ff1493;
+        }
+
+        body {
+            margin: 0;
+            background: var(--dark);
+            font-family: 'Poppins', sans-serif;
+            color: white;
+            overflow-x: hidden;
+            scroll-behavior: smooth;
+        }
+
+        .cursive { font-family: 'Dancing Script', cursive; }
+
+        /* Lock Screen Bloom */
+        #lock-screen {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle, #1a1a00 0%, #000 100%);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: all 1.2s cubic-bezier(0.7, 0, 0.3, 1);
+        }
+
+        .sunflower-svg {
+            width: 150px;
+            height: 150px;
+            cursor: pointer;
+            transition: transform 0.5s;
+        }
+        .sunflower-svg:hover { transform: scale(1.1) rotate(10deg); }
+        
+        .petals { transform-origin: center; transition: all 1s ease; transform: scale(0.2); opacity: 0; }
+        .bloomed .petals { transform: scale(1); opacity: 1; }
+
+        /* Floating Sunflowers */
+        .floating-flower {
+            position: absolute;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.3;
+            animation: float 10s infinite ease-in-out;
+        }
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            33% { transform: translate(30px, -50px) rotate(20deg); }
+            66% { transform: translate(-20px, -100px) rotate(-15deg); }
+        }
+
+        /* Countdown */
+        #countdown-screen {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 9000;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        /* Reveal Section */
+        section { min-height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 40px 20px; position: relative; }
+        .reveal { opacity: 0; transform: translateY(40px); transition: all 1s ease-out; }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        /* Flip Cards */
+        .card-inner { transition: transform 0.8s; transform-style: preserve-3d; cursor: pointer; }
+        .flip-card:hover .card-inner { transform: rotateY(180deg); }
+        .card-front, .card-back { position: absolute; width: 100%; height: 100%; backface-visibility: hidden; border-radius: 20px; display: flex; flex-direction: column; justify-content: center; align-items: center; padding: 20px; border: 1px solid rgba(255,215,0,0.1); }
+        .card-back { background: rgba(255,215,0,0.05); transform: rotateY(180deg); color: var(--sunflower); }
+
+        /* Heart Beat Sync */
+        .beat-container { position: relative; width: 200px; height: 200px; }
+        .pulse-flower { font-size: 80px; animation: pulse 0.8s infinite; filter: drop-shadow(0 0 20px var(--sunflower)); }
+        @keyframes pulse { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+        /* KitKat Break Animation */
+        .kitkat { width: 100px; height: 40px; background: #8b0000; border-radius: 4px; position: relative; cursor: pointer; }
+        .kitkat-half { width: 50%; height: 100%; position: absolute; background: #a52a2a; border: 1px solid #7b0000; transition: transform 0.5s; }
+        .kitkat.break .left { transform: translateX(-20px) rotate(-10deg); }
+        .kitkat.break .right { transform: translateX(20px) rotate(10deg); }
+
+        /* Buttons */
+        .btn-yes { background: var(--sunflower); color: black; font-weight: bold; padding: 15px 40px; border-radius: 50px; box-shadow: 0 0 30px rgba(255,215,0,0.4); }
+        .btn-no { border: 1px solid rgba(255,255,255,0.2); color: #888; padding: 10px 30px; border-radius: 50px; }
+
+        canvas#fireworks { position: fixed; inset: 0; pointer-events: none; z-index: 8000; display: none; }
+        
+        .trail { position: fixed; pointer-events: none; font-size: 14px; z-index: 9999; animation: fadeOut 0.8s forwards; }
+        @keyframes fadeOut { to { opacity: 0; transform: translateY(-30px) scale(1.5); } }
+
+        /* Sunflower Field Letter */
+        #letter { background: linear-gradient(to bottom, rgba(8,8,8,0.9), rgba(8,8,8,0.7)), url('https://images.unsplash.com/photo-1470137237906-d8a4f71e1966?auto=format&fit=crop&q=80&w=1000') center/cover; }
+    </style>
+</head>
+<body>
+
+    <!-- 1. LOCK SCREEN -->
+    <div id="lock-screen">
+        <div id="sunflower-box" class="sunflower-svg" onclick="bloom()">
+            <svg viewBox="0 0 100 100">
+                <circle cx="50" cy="50" r="15" fill="#3E2723" />
+                <g class="petals" id="petals-group">
+                    <path d="M50 10 Q60 25 50 35 Q40 25 50 10" fill="#FFD700" transform="rotate(0 50 50)"/>
+                    <path d="M50 10 Q60 25 50 35 Q40 25 50 10" fill="#FFD700" transform="rotate(30 50 50)"/>
+                    <path d="M50 10 Q60 25 50 35 Q40 25 50 10" fill="#FFD700" transform="rotate(60 50 50)"/>
+                    <path d="M50 10 Q60 25 50 35 Q40 25 50 10" fill="#FFD700" transform="rotate(90 50 50)"/>
+                    <path d="M50 10 Q60 25 50 35 Q40 25 50 10" fill="#FFD700" transform="rotate(120 50 50)"/>
+                    <path d="M50 10 Q60 25 50 35 Q40 25 50 10" fill="#FFD700" transform="rotate(150 50 50)"/>
+                    <path d="M50 10 Q60 25 50 35 Q40 25 50 10" fill="#FFD700" transform="rotate(180 50 50)"/>
+                    <path d="M50 10 Q60 25 50 35 Q40 25 50 10" fill="#FFD700" transform="rotate(210 50 50)"/>
+                    <path d="M50 10 Q60 25 50 35 Q40 25 50 10" fill="#FFD700" transform="rotate(240 50 50)"/>
+                    <path d="M50 10 Q60 25 50 35 Q40 25 50 10" fill="#FFD700" transform="rotate(270 50 50)"/>
+                    <path d="M50 10 Q60 25 50 35 Q40 25 50 10" fill="#FFD700" transform="rotate(300 50 50)"/>
+                    <path d="M50 10 Q60 25 50 35 Q40 25 50 10" fill="#FFD700" transform="rotate(330 50 50)"/>
+                </g>
+            </svg>
+        </div>
+        <h2 class="cursive text-3xl mt-8 text-gold-500">Only for Avni ❤️</h2>
+        <p class="text-[10px] tracking-[4px] uppercase text-gray-500 mt-4 animate-pulse">Tap the sunflower to bloom</p>
+    </div>
+
+    <!-- 2. COUNTDOWN -->
+    <div id="countdown-screen">
+        <h1 id="cd-text" class="text-8xl font-bold text-sunflower">3</h1>
+        <p class="mt-8 tracking-[6px] text-gray-500 uppercase text-xs">A new year, a new beginning...</p>
+    </div>
+
+    <canvas id="fireworks"></canvas>
+    <div id="music-toggle" onclick="toggleMusic()" class="fixed top-6 right-6 z-[8500] bg-white/10 p-3 rounded-full cursor-pointer backdrop-blur-md">🎵</div>
+
+    <!-- MAIN APP -->
+    <div id="app" class="hidden">
+        
+        <!-- 3. HERO -->
+        <section id="hero">
+            <div class="floating-flower text-4xl top-20 left-10">🌻</div>
+            <div class="floating-flower text-5xl bottom-20 right-10" style="animation-delay: -2s">🌻</div>
+            <div class="reveal text-center">
+                <h1 class="cursive text-7xl mb-4">Happy New Year, Avni</h1>
+                <p class="text-gray-400 text-sm tracking-[5px] uppercase max-w-sm mx-auto mb-12">This year, I want to start with YOU.</p>
+                <button onclick="scrollToId('stats')" class="px-8 py-3 rounded-full border border-sunflower text-[10px] tracking-widest uppercase text-sunflower hover:bg-sunflower hover:text-black transition-all">Start the Story</button>
+            </div>
+        </section>
+
+        <!-- 4. STATS -->
+        <section id="stats" class="bg-[#0c0c0c]">
+            <h2 class="cursive text-5xl mb-12 reveal">How This Year Changed Me</h2>
+            <div class="grid grid-cols-1 gap-6 w-full max-w-sm px-6">
+                <div class="reveal bg-white/5 p-6 rounded-3xl flex justify-between items-center border border-white/5">
+                    <span class="text-xs tracking-widest uppercase text-gray-500">Smiles Found</span>
+                    <span class="text-sunflower font-bold text-xl">↑ 300%</span>
+                </div>
+                <div class="reveal bg-white/5 p-6 rounded-3xl flex justify-between items-center border border-white/5">
+                    <span class="text-xs tracking-widest uppercase text-gray-500">Inner Peace</span>
+                    <span class="text-sunflower font-bold text-xl">↑ Infinite</span>
+                </div>
+                <div class="reveal bg-white/5 p-6 rounded-3xl flex justify-between items-center border border-white/5">
+                    <span class="text-xs tracking-widest uppercase text-gray-500">Confusion</span>
+                    <span class="text-red-500 font-bold text-xl">↓ 99%</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 5. TIMELINE -->
+        <section id="timeline">
+            <h2 class="cursive text-5xl mb-16 reveal">Our Seed to Bloom</h2>
+            <div class="relative w-full max-w-xs space-y-16">
+                <div class="absolute left-4 top-0 bottom-0 w-[1px] bg-sunflower/30"></div>
+                <div class="reveal flex items-center pl-10 relative">
+                    <div class="absolute left-2.5 w-3 h-3 bg-sunflower rounded-full"></div>
+                    <div>
+                        <h3 class="text-xs font-bold text-sunflower uppercase">The Seed</h3>
+                        <p class="text-sm text-gray-400 mt-1">That first moment I noticed how rare you are.</p>
+                    </div>
+                </div>
+                <div class="reveal flex items-center pl-10 relative">
+                    <div class="absolute left-2.5 w-3 h-3 bg-sunflower rounded-full"></div>
+                    <div>
+                        <h3 class="text-xs font-bold text-sunflower uppercase">The Sprout</h3>
+                        <p class="text-sm text-gray-400 mt-1">When our conversations became my favorite music.</p>
+                    </div>
+                </div>
+                <div class="reveal flex items-center pl-10 relative">
+                    <div class="absolute left-2.5 w-3 h-3 bg-sunflower rounded-full"></div>
+                    <div>
+                        <h3 class="text-xs font-bold text-sunflower uppercase">The Bloom</h3>
+                        <p class="text-sm text-gray-400 mt-1">Knowing that no matter what, it's always you.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 6. WHY YOU -->
+        <section class="bg-[#0c0c0c]">
+            <h2 class="cursive text-5xl mb-12 reveal">Why You're Different</h2>
+            <div class="grid grid-cols-1 gap-6 w-full max-w-xs px-4">
+                <div class="flip-card h-40 w-full reveal">
+                    <div class="card-inner h-full w-full relative">
+                        <div class="card-front bg-white/5">Others talk...</div>
+                        <div class="card-back">You listen.</div>
+                    </div>
+                </div>
+                <div class="flip-card h-40 w-full reveal">
+                    <div class="card-inner h-full w-full relative">
+                        <div class="card-front bg-white/5">Others smile...</div>
+                        <div class="card-back">You heal.</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 7. HEART BEAT -->
+        <section>
+            <div class="reveal flex flex-col items-center">
+                <div class="beat-container flex justify-center items-center">
+                    <div class="pulse-flower">🌻</div>
+                </div>
+                <h2 class="cursive text-4xl mt-12">Every beat says...</h2>
+                <h1 class="cursive text-6xl text-sunflower mt-2">Avni</h1>
+                <div class="mt-12 flex flex-col items-center">
+                    <p class="text-[10px] tracking-[4px] uppercase text-gray-500 mb-4">You deserve a break 🍫</p>
+                    <div class="kitkat" id="kitkat-el" onclick="this.classList.toggle('break')">
+                        <div class="kitkat-half left" style="left:0"></div>
+                        <div class="kitkat-half right" style="right:0"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 8. LETTER -->
+        <section id="letter">
+            <div class="max-w-lg w-full p-12 bg-black/60 backdrop-blur-md rounded-[50px] border border-white/10 reveal shadow-2xl">
+                <h2 class="cursive text-4xl text-sunflower mb-8">Dearest Avni,</h2>
+                <div class="text-gray-200 italic text-sm leading-relaxed text-left space-y-4">
+                    <p>"I don't know when it happened, but slowly… you became my favorite thought."</p>
+                    <p>"In a world full of noise, your presence is the only silence I ever crave. I don't want perfect love… I want real love. And I want it with you."</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- 9. DOUBT US -->
+        <section class="bg-[#0c0c0c]">
+            <h2 class="cursive text-4xl mb-12 reveal">If you ever doubt us...</h2>
+            <div class="grid grid-cols-1 gap-4 w-full max-w-sm px-6">
+                <div onclick="alert('I will choose you. Every single day. No matter what.')" class="reveal cursor-pointer bg-white/5 p-6 rounded-2xl border border-white/10 text-xs uppercase tracking-widest text-center hover:bg-sunflower/10">Read when you're sad</div>
+                <div onclick="alert('Close your eyes. I am right there in your thoughts.')" class="reveal cursor-pointer bg-white/5 p-6 rounded-2xl border border-white/10 text-xs uppercase tracking-widest text-center hover:bg-sunflower/10">Read when you're lonely</div>
+            </div>
+        </section>
+
+        <!-- 11. PROPOSAL -->
+        <section id="proposal">
+            <div class="reveal text-center">
+                <div id="prop-sunflower" class="text-8xl mb-8 opacity-0 scale-50 transition-all duration-1000">🌻</div>
+                <h2 class="cursive text-6xl mb-6">Avni...</h2>
+                <div class="max-w-md mx-auto mb-12 text-gray-300 leading-relaxed text-sm">
+                    Like <span class="text-sunflower font-bold">sunflowers</span> turn to the sun... <br>
+                    my heart turns to you. ❤️ <br><br>
+                    <span class="text-xl">Will you be mine?</span>
+                </div>
+                <div class="flex flex-col sm:flex-row justify-center gap-6" id="choice-btns">
+                    <button onclick="makeChoice('YES')" class="btn-yes uppercase tracking-[3px]">💖 YES, ALWAYS</button>
+                    <button onclick="makeChoice('NO')" class="btn-no uppercase tracking-[2px]">🙂 Let's stay honest</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 13. YES SCREEN -->
+        <section id="yes-screen" class="hidden">
+            <div class="text-center">
+                <h1 class="cursive text-8xl text-sunflower mb-6">Thank You! ❤️</h1>
+                <p class="tracking-[10px] uppercase text-xs mb-12 text-gray-400">You just made my life complete</p>
+                <div class="text-5xl animate-bounce">🌻🍫🌻</div>
+                <p class="mt-20 text-[8px] uppercase tracking-widest opacity-20">Check WhatsApp to send the message 😉</p>
+            </div>
+        </section>
+
+        <!-- 14. NO SCREEN -->
+        <section id="no-screen" class="hidden">
+            <div class="text-center">
+                <h1 class="cursive text-5xl mb-6">Thank you for honesty 🌻</h1>
+                <p class="text-gray-400 text-sm italic">"Your honesty is more beautiful than a forced yes."</p>
+            </div>
+        </section>
+
+        <!-- 16. FOREVER -->
+        <section id="forever" class="hidden">
+            <h2 class="cursive text-5xl mb-12 text-sunflower">Our Promises</h2>
+            <div class="grid grid-cols-2 gap-4 w-full max-w-sm px-4">
+                <div class="bg-white/5 p-4 rounded-2xl border border-white/5 text-[9px] uppercase tracking-widest text-center">Always Respect</div>
+                <div class="bg-white/5 p-4 rounded-2xl border border-white/5 text-[9px] uppercase tracking-widest text-center">Never Give Up</div>
+                <div class="bg-white/5 p-4 rounded-2xl border border-white/5 text-[9px] uppercase tracking-widest text-center">Keep Smiling</div>
+                <div class="bg-white/5 p-4 rounded-2xl border border-white/5 text-[9px] uppercase tracking-widest text-center">Just Be You</div>
+            </div>
+        </section>
+
+    </div>
+
+    <script>
+        // Unique variable names to prevent issues in Google Sites iframes
+        let fireworksParticlesList = [];
+        let viewW, viewH;
+
+        window.onload = () => { if(window.initAuth) window.initAuth(); };
+
+        function bloom() {
+            const petals = document.getElementById('petals-group');
+            petals.parentElement.classList.add('bloomed');
+            setTimeout(() => {
+                document.getElementById('lock-screen').style.transform = 'translateY(-100%)';
+                document.getElementById('countdown-screen').style.display = 'flex';
+                startCountdown();
+            }, 1200);
+        }
+
+        function startCountdown() {
+            let count = 3;
+            const timer = setInterval(() => {
+                count--;
+                if (count > 0) {
+                    document.getElementById('cd-text').innerText = count;
+                } else if (count === 0) {
+                    document.getElementById('cd-text').innerText = "BLOOM!";
+                } else {
+                    clearInterval(timer);
+                    document.getElementById('countdown-screen').style.display = 'none';
+                    document.getElementById('app').classList.remove('hidden');
+                    initScrollReveal();
+                }
+            }, 1000);
+        }
+
+        function initScrollReveal() {
+            const obs = new IntersectionObserver((entries) => {
+                entries.forEach(e => {
+                    if (e.isIntersecting) {
+                        e.target.classList.add('active');
+                        if(e.target.id === 'proposal') {
+                            setTimeout(() => {
+                                const sun = document.getElementById('prop-sunflower');
+                                sun.style.opacity = '1';
+                                sun.style.transform = 'scale(1)';
+                            }, 500);
+                        }
+                    }
+                });
+            }, { threshold: 0.1 });
+            document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+        }
+
+        function scrollToId(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function makeChoice(choice) {
+            // Trigger Firestore save immediately
+            if (window.saveDecision) window.saveDecision(choice);
+
+            if (choice === 'YES') {
+                // To bypass Google Sites iframe restrictions for popups:
+                // We open WhatsApp IMMEDIATELY upon user click. 
+                // Any delay (like setTimeout) might cause browsers to block it.
+                const waUrl = "https://wa.me/917727070221?text=I%20love%20you%20too%20❤️🌻🍫";
+                
+                // Open WhatsApp
+                window.open(waUrl, '_blank');
+                
+                // Show celebration UI
+                document.getElementById('proposal').style.display = 'none';
+                document.getElementById('yes-screen').classList.remove('hidden');
+                document.getElementById('forever').classList.remove('hidden');
+                document.getElementById('fireworks').style.display = 'block';
+                startFireworks();
+            } else {
+                document.getElementById('proposal').style.display = 'none';
+                document.getElementById('no-screen').classList.remove('hidden');
+            }
+        }
+
+        let isPlaying = false;
+        function toggleMusic() {
+            isPlaying = !isPlaying;
+            document.getElementById('music-toggle').innerText = isPlaying ? "⏸️" : "🎵";
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            if (Math.random() > 0.85) {
+                const t = document.createElement('div');
+                t.className = 'trail';
+                t.innerText = '🌻';
+                t.style.left = e.clientX + 'px';
+                t.style.top = e.clientY + 'px';
+                document.body.appendChild(t);
+                setTimeout(() => t.remove(), 800);
+            }
+        });
+
+        const canvas = document.getElementById('fireworks');
+        const fctx = canvas.getContext('2d');
+
+        function initFw() { 
+            viewW = canvas.width = window.innerWidth; 
+            viewH = canvas.height = window.innerHeight; 
+        }
+        window.addEventListener('resize', initFw);
+        initFw();
+
+        function startFireworks() {
+            function loop() {
+                fctx.fillStyle = 'rgba(8,8,8,0.2)';
+                fctx.fillRect(0,0,viewW,viewH);
+                if (Math.random() < 0.1) {
+                    const x = Math.random()*viewW, y = Math.random()*viewH, color = `hsl(${Math.random()*40 + 40}, 100%, 60%)`;
+                    for(let i=0; i<40; i++) {
+                        const angle = (Math.PI * 2 / 40) * i;
+                        fireworksParticlesList.push({x, y, vx: Math.cos(angle)*8, vy: Math.sin(angle)*8, l: 100, color});
+                    }
+                }
+                fireworksParticlesList.forEach((it, i) => {
+                    fctx.fillStyle = it.color;
+                    fctx.globalAlpha = it.l/100;
+                    fctx.beginPath();
+                    fctx.arc(it.x, it.y, 2, 0, Math.PI*2);
+                    fctx.fill();
+                    it.x += it.vx; it.y += it.vy; it.l -= 0.8;
+                });
+                fireworksParticlesList = fireworksParticlesList.filter(it => it.l > 0);
+                requestAnimationFrame(loop);
+            }
+            loop();
+        }
+    </script>
+</body>
+</html>
